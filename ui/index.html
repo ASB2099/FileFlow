@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FileFlow — Automated File Organizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset & Monochrome Design Tokens ─────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:           #000000;
+      --surface:      #080808;
+      --surface-2:    #0f0f0f;
+      --surface-3:    #161616;
+      --border:       #1c1c1c;
+      --border-hover: #333333;
+      --border-light: #262626;
+      --text:         #ffffff;
+      --muted:        #777777;
+      --faint:        #444444;
+      --accent:       #ffffff;
+      --radius:       4px;
+      --font-mono:    'Space Mono', monospace;
+      --font-sans:    'Inter', sans-serif;
+      --transition:   140ms ease;
+    }
+
+    html { font-size: 16px; scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: #222; border-radius: 2px; }
+    ::-webkit-scrollbar-thumb:hover { background: #383838; }
+
+    /* ── Header ───────────────────────────────────────────────────────────── */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      border: 1.5px solid var(--text);
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-icon svg { width: 14px; height: 14px; stroke: var(--text); }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #ffffff;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: var(--radius);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all var(--transition);
+      text-decoration: none;
+      white-space: nowrap;
+      letter-spacing: 0.01em;
+    }
+
+    .btn-primary {
+      background: #ffffff;
+      color: #000000;
+      border-color: #ffffff;
+    }
+    .btn-primary:hover {
+      background: #e5e5e5;
+      color: #000000;
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--text);
+      border-color: var(--border-light);
+    }
+    .btn-secondary:hover {
+      background: var(--surface-2);
+      border-color: var(--border-hover);
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 11px;
+    }
+
+    /* ── Main Layout ──────────────────────────────────────────────────────── */
+    main {
+      flex: 1;
+      max-width: 980px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 32px 24px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    /* ── Hero / Title ─────────────────────────────────────────────────────── */
+    .hero {
+      text-align: center;
+      padding: 24px 0 12px;
+    }
+
+    .hero-title {
+      font-size: clamp(26px, 4.5vw, 42px);
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 1.15;
+      margin-bottom: 8px;
+    }
+
+    .hero-sub {
+      color: var(--muted);
+      font-size: 13px;
+      letter-spacing: 0.02em;
+    }
+
+    /* ── WebDAV Mobile Spotlight Strip ────────────────────────────────────── */
+    .webdav-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .webdav-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+    }
+
+    .webdav-title {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .webdav-desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .webdav-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 12px;
+    }
+
+    .webdav-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .webdav-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .webdav-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 3px;
+    }
+
+    .webdav-url {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ── Dropzone ─────────────────────────────────────────────────────────── */
+    .drop-zone {
+      border: 1px dashed var(--border-hover);
+      border-radius: var(--radius);
+      padding: 44px 24px;
+      text-align: center;
+      cursor: pointer;
+      position: relative;
+      background: var(--surface);
+      transition: border-color var(--transition), background var(--transition);
+      overflow: hidden;
+    }
+
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: #ffffff;
+      background: var(--surface-2);
+    }
+
+    .drop-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .drop-icon {
+      width: 44px;
+      height: 44px;
+      border: 1.5px solid var(--border-hover);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 14px;
+      transition: border-color var(--transition);
+    }
+
+    .drop-zone:hover .drop-icon { border-color: #ffffff; }
+    .drop-icon svg { width: 18px; height: 18px; stroke: #ffffff; }
+
+    .drop-label {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .drop-hint {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      margin-bottom: 16px;
+    }
+
+    /* ── Target Device Strip ──────────────────────────────────────────────── */
+    .device-strip {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 18px;
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+    }
+
+    .device-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+    }
+
+    .device-info svg { width: 15px; height: 15px; stroke: #ffffff; }
+
+    .device-select {
+      background: #000000;
+      color: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      padding: 5px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .device-select:focus { border-color: #ffffff; }
+
+    /* ── Stats Bar ────────────────────────────────────────────────────────── */
+    .stats-bar {
+      display: flex;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .stat-item {
+      flex: 1;
+      padding: 14px 12px;
+      border-right: 1px solid var(--border);
+      text-align: center;
+      transition: background var(--transition);
+      cursor: pointer;
+    }
+
+    .stat-item:last-child { border-right: none; }
+    .stat-item:hover, .stat-item.active { background: var(--surface-2); }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .stat-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    /* ── Explorer Header & Filter Tabs ────────────────────────────────────── */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .search-box {
+      background: #000000;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      color: #ffffff;
+      padding: 6px 12px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      outline: none;
+      min-width: 180px;
+    }
+    .search-box:focus { border-color: #ffffff; }
+
+    .cat-tabs {
+      display: flex;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .cat-tab {
+      flex: 1;
+      min-width: 80px;
+      padding: 9px 8px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      border-right: 1px solid var(--border);
+      transition: all var(--transition);
+      font-family: var(--font-sans);
+    }
+
+    .cat-tab:last-child { border-right: none; }
+    .cat-tab:hover { background: var(--surface-2); color: var(--text); }
+    .cat-tab.active { background: #ffffff; color: #000000; font-weight: 600; }
+
+    .cat-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 2px;
+      margin-left: 4px;
+      background: rgba(255, 255, 255, 0.15);
+    }
+    .cat-tab.active .cat-badge { background: rgba(0, 0, 0, 0.2); }
+
+    /* ── File Grid ────────────────────────────────────────────────────────── */
+    .file-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .file-card {
+      background: var(--bg);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: background var(--transition);
+    }
+
+    .file-card:hover { background: var(--surface-2); }
+
+    .file-card-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .file-icon {
+      width: 32px;
+      height: 32px;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      flex-shrink: 0;
+      text-transform: uppercase;
+    }
+
+    .file-card:hover .file-icon { border-color: var(--border-hover); color: var(--text); }
+
+    .file-name {
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 2px;
+      line-height: 1.3;
+    }
+
+    .file-meta {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .file-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+    }
+
+    .btn-action {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 2px;
+      padding: 3px 6px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all var(--transition);
+    }
+
+    .btn-action:hover {
+      color: var(--text);
+      border-color: var(--border-hover);
+      background: var(--surface-3);
+    }
+
+    .btn-action.send {
+      color: #ffffff;
+      border-color: var(--border-hover);
+    }
+
+    .btn-action.delete {
+      margin-left: auto;
+      color: #777777;
+    }
+    .btn-action.delete:hover { color: #ffffff; border-color: #666; }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 44px 20px;
+      color: var(--muted);
+      font-size: 13px;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+
+    /* ── Activity / Transfers Feed ────────────────────────────────────────── */
+    .activity-section {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      padding: 16px 20px;
+    }
+
+    .activity-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .activity-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .activity-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .activity-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .activity-filename {
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .activity-tag {
+      font-size: 9px;
+      text-transform: uppercase;
+      padding: 1px 5px;
+      border: 1px solid #333;
+      border-radius: 2px;
+      color: #fff;
+    }
+
+    /* ── Modals ───────────────────────────────────────────────────────────── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-overlay.active { display: flex; }
+
+    .modal-box {
+      background: #0a0a0a;
+      border: 1px solid var(--border-hover);
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 620px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-title {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text);
+    }
+
+    .btn-close {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 18px;
+      line-height: 1;
+    }
+    .btn-close:hover { color: #ffffff; }
+
+    .modal-body {
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Modal Guide Tabs */
+    .guide-tabs {
+      display: flex;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .guide-tab-btn {
+      flex: 1;
+      background: #000;
+      border: none;
+      border-right: 1px solid var(--border);
+      color: var(--muted);
+      padding: 7px 10px;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .guide-tab-btn:last-child { border-right: none; }
+    .guide-tab-btn.active {
+      background: #ffffff;
+      color: #000000;
+      font-weight: 600;
+    }
+
+    .guide-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      background: #050505;
+    }
+
+    .guide-box ol {
+      margin-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+      color: #ccc;
+      line-height: 1.5;
+    }
+
+    .field-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #000;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 6px 10px;
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    /* Media Preview Modal */
+    .preview-media-wrap {
+      max-height: 65vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000000;
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .preview-media-wrap img {
+      max-width: 100%;
+      max-height: 65vh;
+      object-fit: contain;
+    }
+
+    .preview-media-wrap video {
+      width: 100%;
+      max-height: 65vh;
+      outline: none;
+    }
+
+    .preview-media-wrap audio {
+      width: 100%;
+      padding: 20px;
+    }
+
+    .preview-media-wrap iframe {
+      width: 100%;
+      height: 65vh;
+      border: none;
+    }
+
+    /* Toast */
+    .toast-box {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #0c0c0c;
+      border: 1px solid var(--border-hover);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #ffffff;
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.8);
+      animation: slideUp 0.18s ease;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(8px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    /* ── Footer ───────────────────────────────────────────────────────────── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 11px;
+      font-family: var(--font-mono);
+    }
+
+    @media (max-width: 640px) {
+      .header { padding: 0 16px; }
+      main { padding: 20px 14px 48px; }
+      .stats-bar { display: grid; grid-template-columns: 1fr 1fr; }
+      .stat-item:nth-child(2) { border-right: none; }
+      .stat-item:nth-child(3) { border-top: 1px solid var(--border); }
+      .stat-item:nth-child(4) { border-top: 1px solid var(--border); border-right: none; }
+      .stat-item:nth-child(5) { border-top: 1px solid var(--border); }
+      .stat-item:nth-child(6) { border-top: 1px solid var(--border); border-right: none; }
+      .file-grid { grid-template-columns: 1fr; }
+      footer { flex-direction: column; gap: 4px; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Header ────────────────────────────────────────────────────────────── -->
+  <header class="header">
+    <a href="/" class="brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 14 14" fill="none" stroke-width="1.5">
+          <path d="M7 1v6M1 7h12M7 13V7" />
+        </svg>
+      </div>
+      FileFlow
+    </a>
+
+    <div class="header-actions">
+      <div class="status-pill">
+        <div class="status-dot" id="statusDot"></div>
+        <span id="statusText">LIVE</span>
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="openGuideModal()">
+        Mobile WebDAV
+      </button>
+    </div>
+  </header>
+
+  <!-- ── Main Content ──────────────────────────────────────────────────────── -->
+  <main>
+
+    <!-- Hero Title -->
+    <section class="hero">
+      <h1 class="hero-title">Drop files.<br />They organise themselves.</h1>
+      <p class="hero-sub">Auto-categorised · Sent via Taildrop · Direct WebDAV access on mobile</p>
+    </section>
+
+    <!-- WebDAV Mobile Hub Spotlight -->
+    <section class="webdav-box">
+      <div class="webdav-header">
+        <div>
+          <div class="webdav-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14">
+              <rect x="5" y="2" width="14" height="20" rx="2"/>
+              <path d="M12 18h.01"/>
+            </svg>
+            Mobile WebDAV Endpoints
+          </div>
+          <div class="webdav-desc">Direct file manager connection for Android &amp; iOS devices</div>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn btn-secondary btn-sm" onclick="openQrModal()">QR Code</button>
+          <button class="btn btn-primary btn-sm" onclick="openGuideModal()">Setup Guide</button>
+        </div>
+      </div>
+
+      <div class="webdav-grid">
+        <div class="webdav-item">
+          <div class="webdav-meta">
+            <div class="webdav-tag">Tailscale (Worldwide)</div>
+            <div class="webdav-url" id="endpointTailscale">Loading…</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="copyText(document.getElementById('endpointTailscale').textContent, 'Tailscale WebDAV URL')">
+            Copy
+          </button>
+        </div>
+
+        <div class="webdav-item">
+          <div class="webdav-meta">
+            <div class="webdav-tag">Local Wi-Fi (LAN)</div>
+            <div class="webdav-url" id="endpointLan">Loading…</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="copyText(document.getElementById('endpointLan').textContent, 'LAN WebDAV URL')">
+            Copy
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Drop Zone -->
+    <section class="drop-zone" id="dropZone">
+      <input type="file" id="fileInput" multiple />
+      <div class="drop-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8">
+          <path d="M12 16V4M8 8l4-4 4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
+        </svg>
+      </div>
+      <div class="drop-label">Drag &amp; drop files here</div>
+      <div class="drop-hint">or click anywhere in this box</div>
+      <button class="btn btn-primary" onclick="event.stopPropagation(); document.getElementById('fileInput').click()">
+        Upload Files
+      </button>
+    </section>
+
+    <!-- Target Device Strip -->
+    <div class="device-strip">
+      <div class="device-info">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8">
+          <rect x="5" y="2" width="14" height="20" rx="2"/>
+          <circle cx="12" cy="18" r="1" fill="currentColor"/>
+        </svg>
+        <span>Taildrop Target:</span>
+        <select class="device-select" id="deviceSelect" onchange="changeTargetDevice(this.value)">
+          <option value="">Detecting Tailscale peer…</option>
+        </select>
+      </div>
+      <span style="font-family: var(--font-mono); font-size: 11px; color: var(--muted);" id="deviceOnlineStatus">Status: Checking…</span>
+    </div>
+
+    <!-- Stats Bar -->
+    <div class="stats-bar" id="statsBar">
+      <div class="stat-item active" onclick="setCategory('all')">
+        <div class="stat-value" id="statTotal">0</div>
+        <div class="stat-label">Total Files</div>
+      </div>
+      <div class="stat-item" onclick="setCategory('images')">
+        <div class="stat-value" id="statImages">0</div>
+        <div class="stat-label">Images</div>
+      </div>
+      <div class="stat-item" onclick="setCategory('documents')">
+        <div class="stat-value" id="statDocs">0</div>
+        <div class="stat-label">Documents</div>
+      </div>
+      <div class="stat-item" onclick="setCategory('audio')">
+        <div class="stat-value" id="statAudio">0</div>
+        <div class="stat-label">Audio</div>
+      </div>
+      <div class="stat-item" onclick="setCategory('videos')">
+        <div class="stat-value" id="statVideos">0</div>
+        <div class="stat-label">Videos</div>
+      </div>
+      <div class="stat-item" onclick="setCategory('others')">
+        <div class="stat-value" id="statOthers">0</div>
+        <div class="stat-label">Others</div>
+      </div>
+    </div>
+
+    <!-- Explorer Section -->
+    <section>
+      <div class="section-header">
+        <span class="section-title">Organised Files (<span id="sectionCount">0</span>)</span>
+        <input type="text" class="search-box" id="searchInput" placeholder="Filter files…" oninput="renderFiles()" />
+      </div>
+
+      <!-- Category Tabs -->
+      <div class="cat-tabs" id="categoryTabs"></div>
+
+      <!-- File Grid -->
+      <div id="fileContainer"></div>
+    </section>
+
+    <!-- Activity & Transfer Log -->
+    <section class="activity-section">
+      <div class="activity-header">
+        <span class="activity-title">Live Pipeline Activity</span>
+        <button class="btn btn-secondary btn-sm" onclick="toggleLogsView()" id="logToggleBtn">View Raw Logs</button>
+      </div>
+      <div class="activity-list" id="activityList">
+        <div style="color: var(--muted); font-size: 11px; padding: 6px; font-family: var(--font-mono);">
+          Listening for live events…
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ── Footer ────────────────────────────────────────────────────────────── -->
+  <footer>
+    <span>FileFlow — local, private, open-source</span>
+    <span id="footerClock">--:--:--</span>
+  </footer>
+
+  <!-- ── Modal: Mobile Setup Guide ─────────────────────────────────────────── -->
+  <div class="modal-overlay" id="guideModal" onclick="if(event.target===this) closeGuideModal()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">Mobile WebDAV Setup</div>
+        <button class="btn-close" onclick="closeGuideModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="guide-tabs">
+          <button class="guide-tab-btn active" onclick="switchGuide('cx')">CX File Explorer</button>
+          <button class="guide-tab-btn" onclick="switchGuide('ios')">iOS Files</button>
+          <button class="guide-tab-btn" onclick="switchGuide('solid')">Solid Explorer</button>
+          <button class="guide-tab-btn" onclick="switchGuide('vlc')">VLC</button>
+        </div>
+
+        <div id="guideContent"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Modal: QR Code ────────────────────────────────────────────────────── -->
+  <div class="modal-overlay" id="qrModal" onclick="if(event.target===this) closeQrModal()">
+    <div class="modal-box" style="max-width: 380px;">
+      <div class="modal-header">
+        <div class="modal-title">Scan on Mobile</div>
+        <button class="btn-close" onclick="closeQrModal()">✕</button>
+      </div>
+      <div class="modal-body" style="text-align: center;">
+        <p style="font-size: 12px; color: var(--muted); font-family: var(--font-mono);">
+          Scan with phone camera to open dashboard on your device:
+        </p>
+        <div style="background: #ffffff; padding: 16px; border-radius: var(--radius); margin: 0 auto; width: fit-content;">
+          <canvas id="qrCanvas" style="width: 180px; height: 180px;"></canvas>
+          <div style="font-family: var(--font-mono); font-size: 10px; color: #000; margin-top: 6px;" id="qrUrlText"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Modal: Media Preview ──────────────────────────────────────────────── -->
+  <div class="modal-overlay" id="previewModal" onclick="if(event.target===this) closePreviewModal()">
+    <div class="modal-box" style="max-width: 780px;">
+      <div class="modal-header">
+        <div class="modal-title" id="previewTitle">File Preview</div>
+        <button class="btn-close" onclick="closePreviewModal()">✕</button>
+      </div>
+      <div class="modal-body" style="padding: 12px;">
+        <div class="preview-media-wrap" id="previewMediaWrap"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Toast Container ───────────────────────────────────────────────────── -->
+  <div id="toastContainer"></div>
+
+  <!-- ── Scripts ───────────────────────────────────────────────────────────── -->
+  <script>
+    /* ── State ───────────────────────────────────────────────────────────── */
+    let currentCategory = 'all';
+    let filesData = {};
+    let statusData = {};
+    let showRawLogs = false;
+    let rawLogs = [];
+
+    const EXT_TAGS = {
+      images: 'IMG', documents: 'DOC', audio: 'AUD', videos: 'VID', others: 'ETC'
+    };
+
+    /* ── Live Clock ──────────────────────────────────────────────────────── */
+    setInterval(() => {
+      document.getElementById('footerClock').textContent =
+        new Date().toLocaleTimeString('en-IN', { hour12: false });
+    }, 1000);
+
+    /* ── Toast Helper ────────────────────────────────────────────────────── */
+    function showToast(message, duration = 3000) {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = 'toast-box';
+      toast.innerHTML = `<span>▪</span><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        toast.style.transition = 'all 0.15s ease';
+        setTimeout(() => toast.remove(), 200);
+      }, duration);
+    }
+
+    function copyText(txt, label = 'URL') {
+      navigator.clipboard.writeText(txt).then(() => {
+        showToast(`Copied ${label}`);
+      }).catch(() => {
+        showToast(`Failed to copy`);
+      });
+    }
+
+    /* ── Server-Sent Events ──────────────────────────────────────────────── */
+    const evtSource = new EventSource('/api/stream');
+
+    evtSource.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data.files) filesData = data.files;
+        if (data.status) {
+          statusData = data.status;
+          updateStatusUI();
+        }
+        if (data.logs) rawLogs = data.logs;
+        renderAll();
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
+    evtSource.onopen = () => {
+      document.getElementById('statusDot').style.background = '#ffffff';
+      document.getElementById('statusText').textContent = 'LIVE';
+    };
+
+    evtSource.onerror = () => {
+      document.getElementById('statusDot').style.background = '#444444';
+      document.getElementById('statusText').textContent = 'OFFLINE';
+    };
+
+    /* ── Status UI Updater ───────────────────────────────────────────────── */
+    function updateStatusUI() {
+      const net = statusData.network || {};
+      const tsUrl = (net.webdav_urls && net.webdav_urls.tailscale) || 'Offline';
+      const lanUrl = (net.webdav_urls && net.webdav_urls.lan) || 'Offline';
+
+      document.getElementById('endpointTailscale').textContent = tsUrl;
+      document.getElementById('endpointLan').textContent = lanUrl;
+
+      // Update Device Dropdown
+      const select = document.getElementById('deviceSelect');
+      const devices = statusData.devices || [];
+      const currentDev = statusData.device;
+
+      const currentOptions = Array.from(select.options).map(o => o.value);
+      const newValues = devices.map(d => d.target_name);
+
+      if (JSON.stringify(currentOptions) !== JSON.stringify(newValues)) {
+        select.innerHTML = '';
+        if (!devices.length) {
+          const opt = document.createElement('option');
+          opt.value = currentDev;
+          opt.textContent = `${currentDev}`;
+          select.appendChild(opt);
+        } else {
+          devices.forEach(d => {
+            const opt = document.createElement('option');
+            opt.value = d.target_name;
+            opt.textContent = `${d.hostname || d.target_name} [${d.os}]`;
+            if (d.is_active || d.target_name === currentDev) opt.selected = true;
+            select.appendChild(opt);
+          });
+        }
+      }
+
+      const activeDev = devices.find(d => d.is_active || d.target_name === currentDev);
+      const statusBadge = document.getElementById('deviceOnlineStatus');
+      if (activeDev) {
+        statusBadge.textContent = activeDev.online ? 'Online' : 'Offline';
+        statusBadge.style.color = activeDev.online ? '#ffffff' : 'var(--muted)';
+      }
+    }
+
+    async function changeTargetDevice(deviceName) {
+      if (!deviceName) return;
+      try {
+        const res = await fetch('/api/target-device', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ device: deviceName })
+        });
+        const data = await res.json();
+        if (data.status === 'ok') showToast(`Target: ${deviceName}`);
+      } catch (_) {}
+    }
+
+    /* ── Rendering ────────────────────────────────────────────────────────── */
+    function renderAll() {
+      const total = Object.values(filesData).reduce((sum, list) => sum + list.length, 0);
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statImages').textContent = (filesData.images || []).length;
+      document.getElementById('statDocs').textContent = (filesData.documents || []).length;
+      document.getElementById('statAudio').textContent = (filesData.audio || []).length;
+      document.getElementById('statVideos').textContent = (filesData.videos || []).length;
+      document.getElementById('statOthers').textContent = (filesData.others || []).length;
+
+      renderTabs(total);
+      renderFiles();
+      renderActivity();
+    }
+
+    function renderTabs(total) {
+      const tabsEl = document.getElementById('categoryTabs');
+      tabsEl.innerHTML = '';
+
+      const makeTab = (catId, label, count) => {
+        const btn = document.createElement('button');
+        btn.className = `cat-tab ${currentCategory === catId ? 'active' : ''}`;
+        btn.innerHTML = `${label}<span class="cat-badge">${count}</span>`;
+        btn.onclick = () => setCategory(catId);
+        return btn;
+      };
+
+      tabsEl.appendChild(makeTab('all', 'All', total));
+      Object.keys(filesData).forEach(cat => {
+        tabsEl.appendChild(makeTab(cat, cap(cat), (filesData[cat] || []).length));
+      });
+    }
+
+    function setCategory(cat) {
+      currentCategory = cat;
+      document.querySelectorAll('.stat-item').forEach(c => c.classList.remove('active'));
+      const activeStat = document.querySelector(`.stat-item[onclick*="'${cat}'"]`);
+      if (activeStat) activeStat.classList.add('active');
+      renderAll();
+    }
+
+    function renderFiles() {
+      const container = document.getElementById('fileContainer');
+      const search = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+
+      let files = [];
+      if (currentCategory === 'all') {
+        Object.entries(filesData).forEach(([cat, list]) => {
+          list.forEach(f => files.push({ ...f, cat }));
+        });
+      } else {
+        files = (filesData[currentCategory] || []).map(f => ({ ...f, cat: currentCategory }));
+      }
+
+      if (search) {
+        files = files.filter(f => f.name.toLowerCase().includes(search));
+      }
+
+      document.getElementById('sectionCount').textContent = files.length;
+
+      if (!files.length) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div style="font-weight: 600; margin-bottom: 4px; color: #fff;">No files</div>
+            Drop files into the upload box to get started.
+          </div>`;
+        return;
+      }
+
+      const grid = document.createElement('div');
+      grid.className = 'file-grid';
+
+      files.forEach(f => {
+        const card = document.createElement('div');
+        card.className = 'file-card';
+        const tag = EXT_TAGS[f.cat] || (f.ext ? f.ext.replace('.', '').slice(0, 3) : 'FILE');
+
+        card.innerHTML = `
+          <div class="file-card-top">
+            <div class="file-icon">${tag}</div>
+            <div style="flex: 1; min-width: 0;">
+              <div class="file-name" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</div>
+              <div class="file-meta">${fmtSize(f.size)} · ${fmtDate(f.modified)}</div>
+            </div>
+          </div>
+          <div class="file-actions">
+            <button class="btn-action send btn-send">Send</button>
+            ${f.previewable ? `<button class="btn-action btn-view">View</button>` : ''}
+            <a class="btn-action" href="/api/download/${encodeURIComponent(f.cat)}/${encodeURIComponent(f.name)}" download>Save</a>
+            <button class="btn-action delete btn-del">✕</button>
+          </div>
+        `;
+
+        const sendBtn = card.querySelector('.btn-send');
+        if (sendBtn) sendBtn.onclick = () => sendToPhone(f.cat, f.name);
+
+        const viewBtn = card.querySelector('.btn-view');
+        if (viewBtn) viewBtn.onclick = () => previewFile(f.cat, f.name, f.mime);
+
+        const delBtn = card.querySelector('.btn-del');
+        if (delBtn) delBtn.onclick = () => deleteFile(f.cat, f.name);
+
+        grid.appendChild(card);
+      });
+
+      container.innerHTML = '';
+      container.appendChild(grid);
+    }
+
+    function renderActivity() {
+      const container = document.getElementById('activityList');
+      if (showRawLogs) {
+        if (!rawLogs.length) {
+          container.innerHTML = '<div style="color:var(--muted); font-size:11px; padding:6px; font-family:var(--font-mono);">No logs.</div>';
+          return;
+        }
+        container.innerHTML = rawLogs.slice(-25).reverse().map(l => `
+          <div style="font-family: var(--font-mono); font-size: 11px; color: var(--muted); padding: 3px 0; border-bottom: 1px solid #1a1a1a;">
+            ${escapeHtml(l)}
+          </div>
+        `).join('');
+        return;
+      }
+
+      const transfers = statusData.recent_transfers || [];
+      if (!transfers.length) {
+        container.innerHTML = '<div style="color:var(--muted); font-size:11px; padding:6px; font-family:var(--font-mono);">No transfers recorded yet.</div>';
+        return;
+      }
+
+      container.innerHTML = transfers.slice(0, 15).map(t => `
+        <div class="activity-row">
+          <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+            <span style="color:var(--muted); font-size:10px;">${EXT_TAGS[t.category] || 'FILE'}</span>
+            <span class="activity-filename" title="${escapeHtml(t.filename)}">${escapeHtml(t.filename)}</span>
+            <span style="color:var(--muted); font-size:10px;">→ ${t.device}</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="activity-tag">${t.status}</span>
+            <span style="color:var(--muted); font-size:10px;">${t.time_str ? t.time_str.split(' ')[1] : ''}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function toggleLogsView() {
+      showRawLogs = !showRawLogs;
+      document.getElementById('logToggleBtn').textContent = showRawLogs ? 'View Transfers' : 'View Raw Logs';
+      renderActivity();
+    }
+
+    /* ── File Operations ─────────────────────────────────────────────────── */
+    async function sendToPhone(category, filename) {
+      showToast(`Sending ${filename}…`);
+      try {
+        const res = await fetch('/api/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ category, filename })
+        });
+        const data = await res.json();
+        if (data.status === 'queued') {
+          showToast(`Sent ${filename}`);
+        } else {
+          showToast(data.error || 'Send failed');
+        }
+      } catch (err) {
+        showToast('Error sending file');
+      }
+    }
+
+    async function deleteFile(category, filename) {
+      if (!confirm(`Delete "${filename}"?`)) return;
+      try {
+        const res = await fetch(`/api/file/${category}/${encodeURIComponent(filename)}`, {
+          method: 'DELETE'
+        });
+        const data = await res.json();
+        if (data.status === 'ok') showToast(`Deleted ${filename}`);
+      } catch (_) {}
+    }
+
+    function previewFile(category, filename, mime) {
+      const modal = document.getElementById('previewModal');
+      const title = document.getElementById('previewTitle');
+      const wrap = document.getElementById('previewMediaWrap');
+      const url = `/api/preview/${category}/${encodeURIComponent(filename)}`;
+
+      title.textContent = filename;
+      wrap.innerHTML = '';
+
+      if (mime.startsWith('image/')) {
+        wrap.innerHTML = `<img src="${url}" alt="${escapeHtml(filename)}" />`;
+      } else if (mime.startsWith('video/')) {
+        wrap.innerHTML = `<video src="${url}" controls autoplay></video>`;
+      } else if (mime.startsWith('audio/')) {
+        wrap.innerHTML = `<audio src="${url}" controls autoplay></audio>`;
+      } else {
+        wrap.innerHTML = `<iframe src="${url}"></iframe>`;
+      }
+
+      modal.classList.add('active');
+    }
+
+    function closePreviewModal() {
+      document.getElementById('previewMediaWrap').innerHTML = '';
+      document.getElementById('previewModal').classList.remove('active');
+    }
+
+    /* ── Drag & Drop Upload ──────────────────────────────────────────────── */
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    });
+
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      if (e.dataTransfer.files.length) uploadFiles(e.dataTransfer.files);
+    });
+
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files.length) uploadFiles(fileInput.files);
+      fileInput.value = '';
+    });
+
+    function uploadFiles(files) {
+      showToast(`Uploading ${files.length} file(s)…`);
+      const fd = new FormData();
+      Array.from(files).forEach(f => fd.append('files', f));
+
+      fetch('/upload', { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(d => {
+          if (d.uploaded && d.uploaded.length) showToast(`Uploaded & queued ${d.uploaded.length} file(s)`);
+        })
+        .catch(() => showToast('Upload failed'));
+    }
+
+    /* ── Modals: Setup Guide & QR ────────────────────────────────────────── */
+    function openGuideModal() {
+      document.getElementById('guideModal').classList.add('active');
+      switchGuide('cx');
+    }
+    function closeGuideModal() {
+      document.getElementById('guideModal').classList.remove('active');
+    }
+
+    function openQrModal() {
+      const net = statusData.network || {};
+      const targetUrl = (net.web_urls && (net.web_urls.tailscale || net.web_urls.lan)) || window.location.origin;
+      document.getElementById('qrUrlText').textContent = targetUrl;
+      drawQrCode(targetUrl);
+      document.getElementById('qrModal').classList.add('active');
+    }
+    function closeQrModal() {
+      document.getElementById('qrModal').classList.remove('active');
+    }
+
+    function switchGuide(type) {
+      document.querySelectorAll('.guide-tab-btn').forEach(b => b.classList.remove('active'));
+      const activeBtn = document.querySelector(`.guide-tab-btn[onclick*="'${type}'"]`);
+      if (activeBtn) activeBtn.classList.add('active');
+
+      const content = document.getElementById('guideContent');
+      const net = statusData.network || {};
+      const host = (window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') ? window.location.hostname : '127.0.0.1';
+      const tsIp = net.tailscale_ip || host;
+      const lanIp = net.lan_ip || host;
+      const port = net.webdav_port || 8081;
+
+      if (type === 'cx') {
+        content.innerHTML = `
+          <div class="guide-box">
+            <ol>
+              <li>Open <strong>CX File Explorer</strong> on Android.</li>
+              <li>Go to <strong>Network</strong> tab → <strong>[+] (New location)</strong>.</li>
+              <li>Select <strong>Remote</strong> → <strong>WebDAV</strong>.</li>
+              <li>Enter connection details:</li>
+            </ol>
+            <div class="field-row"><span>Protocol</span><span>HTTP</span></div>
+            <div class="field-row"><span>Host (Tailscale)</span><span>${tsIp} <button class="btn btn-secondary btn-sm" onclick="copyText('${tsIp}', 'Host')">Copy</button></span></div>
+            <div class="field-row"><span>Host (Local Wi-Fi)</span><span>${lanIp} <button class="btn btn-secondary btn-sm" onclick="copyText('${lanIp}', 'Host')">Copy</button></span></div>
+            <div class="field-row"><span>Port</span><span>${port}</span></div>
+            <div class="field-row"><span>Path</span><span>/</span></div>
+            <div class="field-row"><span>Anonymous</span><span>✓ Checked</span></div>
+          </div>
+        `;
+      } else if (type === 'ios') {
+        content.innerHTML = `
+          <div class="guide-box">
+            <ol>
+              <li>Open the built-in <strong>Files</strong> app on iPhone / iPad.</li>
+              <li>Tap <strong>[...]</strong> menu in top corner → <strong>Connect to Server</strong>.</li>
+              <li>Enter server URL:</li>
+            </ol>
+            <div class="field-row"><span>Tailscale</span><span>http://${tsIp}:${port}/ <button class="btn btn-secondary btn-sm" onclick="copyText('http://${tsIp}:${port}/', 'URL')">Copy</button></span></div>
+            <div class="field-row"><span>Local Wi-Fi</span><span>http://${lanIp}:${port}/ <button class="btn btn-secondary btn-sm" onclick="copyText('http://${lanIp}:${port}/', 'URL')">Copy</button></span></div>
+            <ol start="4" style="margin-top: 8px;">
+              <li>Select <strong>Connect as: Guest</strong>.</li>
+            </ol>
+          </div>
+        `;
+      } else if (type === 'solid') {
+        content.innerHTML = `
+          <div class="guide-box">
+            <ol>
+              <li>Open <strong>Solid Explorer</strong> on Android.</li>
+              <li>Tap <strong>[+]</strong> → <strong>New cloud connection</strong> → <strong>WebDAV</strong>.</li>
+              <li>Host: <code>${tsIp}</code> (or <code>${lanIp}</code>).</li>
+              <li>Port: <code>${port}</code>, Path: <code>/</code>, Authentication: None.</li>
+            </ol>
+          </div>
+        `;
+      } else if (type === 'vlc') {
+        content.innerHTML = `
+          <div class="guide-box">
+            <ol>
+              <li>Open <strong>VLC</strong> on phone → <strong>Streams / Network</strong>.</li>
+              <li>Open Network Stream and paste:</li>
+            </ol>
+            <div class="field-row"><span>Stream URL</span><span>http://${tsIp}:${port}/videos/ <button class="btn btn-secondary btn-sm" onclick="copyText('http://${tsIp}:${port}/videos/', 'VLC Stream')">Copy</button></span></div>
+          </div>
+        `;
+      }
+    }
+
+    /* ── High-Contrast QR Code ───────────────────────────────────────────── */
+    function drawQrCode(text) {
+      const canvas = document.getElementById('qrCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = 180;
+      canvas.height = 180;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, 180, 180);
+
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => ctx.drawImage(img, 0, 0, 180, 180);
+      img.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(text)}`;
+    }
+
+    /* ── Helpers ─────────────────────────────────────────────────────────── */
+    function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+    function fmtSize(bytes) {
+      if (!bytes) return '0 B';
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    function fmtDate(ts) {
+      if (!ts) return '';
+      return new Date(ts * 1000).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' });
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Python cache & bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Runtime data, logs, and user files (keep empty folders via .gitkeep if desired)
+logs/
+incoming_files/*
+!incoming_files/.gitkeep
+organized/*
+!organized/.gitkeep
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Local environment overrides
+.env
+.env.local
